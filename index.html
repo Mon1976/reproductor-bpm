@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff3b1f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Reproductor BPM</title>
+<meta name="claude:search" content="Reproductor de música para correr que cambia el tempo de tus propias canciones a los BPM que elijas, sin cambiar el tono de la voz. Cargas archivos de audio, la app detecta su BPM original y los acelera o frena hasta el ritmo marcado, por ejemplo 140. Pantalla con un gran número de BPM en un panel rojo, botones más y menos, ajustes rápidos y lista de canciones. También llamado cambiador de tempo, reproductor para running o cadencia.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f10);--ink:light-dark(#111,#f4f4f4);--soft:light-dark(#f1f1f3,#1c1c1f);--mute:light-dark(#5d5d66,#a3a3ad);--red:#ff3b1f;--blue:light-dark(#1f4bff,#7d97ff);--line:light-dark(#e3e3e8,#2a2a2f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+main{max-width:720px;margin:0 auto;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.hero{background:var(--red);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 22px max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:17px;font-weight:800;margin:0}
+.top small{font-size:14px;opacity:.9}
+.dial{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:8px;margin:14px 0 6px}
+.step{width:64px;height:64px;border-radius:50%;background:#fff;color:var(--red);font-size:34px;font-weight:800;line-height:1;display:grid;place-items:center;box-shadow:0 3px 0 #0003}
+.step:active{transform:translateY(2px);box-shadow:0 1px 0 #0003}
+.num{text-align:center}
+.num input{width:100%;background:none;border:0;text-align:center;font-size:clamp(84px,26vw,140px);font-weight:900;line-height:1;letter-spacing:-.04em;color:#fff;padding:0;-moz-appearance:textfield}
+.num input::-webkit-outer-spin-button,.num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.num span{display:block;font-weight:800;font-size:18px;margin-top:-4px}
+input[type=range]{width:100%;accent-color:#fff;height:44px}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.pre button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid #ffffffaa;font-weight:700}
+.pre button.on{background:#fff;color:var(--red);border-color:#fff}
+.now{padding:18px 16px 8px}
+.title{font-size:22px;font-weight:800;line-height:1.15;margin:0 0 4px;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:15px;margin:0}
+.meta b{color:var(--ink)}
+.warn{color:var(--red);font-weight:700}
+.bar{margin:16px 0 4px;height:44px;display:flex;align-items:center}
+.bar input{accent-color:var(--red)}
+.times{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.ctrl{display:flex;justify-content:center;align-items:center;gap:22px;margin:8px 0 6px}
+.ctrl button{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+.ctrl button.play{width:76px;height:76px;background:var(--ink);color:var(--bg)}
+.ctrl svg{width:26px;height:26px;fill:currentColor}
+.ctrl .play svg{width:34px;height:34px}
+.orig{background:var(--soft);border-radius:16px;padding:14px;margin:14px 0 0}
+.orig h2{font-size:16px;margin:0 0 8px}
+.orow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.orow input{width:96px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:18px;font-weight:700;text-align:center}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;background:var(--bg);border:2px solid var(--line);font-weight:700}
+.btn.tap{background:var(--blue);color:#fff;border-color:var(--blue);min-width:96px}
+.orig p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.opt{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:15px;min-height:44px}
+.opt input{width:22px;height:22px;accent-color:var(--red)}
+.lib{padding:8px 16px}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 6px}
+.lh h2{font-size:20px;margin:0}
+.add{min-height:44px;padding:0 18px;border-radius:22px;background:var(--red);color:#fff;font-weight:800;display:inline-flex;align-items:center}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto 40px;gap:10px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+li .pick{text-align:left;min-height:48px;padding:4px 0}
+li .pick b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .pick span{font-size:14px;color:var(--mute)}
+li.on .pick b{color:var(--red)}
+li .bpm{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;font-size:15px}
+li .bpm small{display:block;font-weight:600;color:var(--mute);font-size:13px}
+li .del{width:40px;height:44px;color:var(--mute);font-size:22px}
+.empty{color:var(--mute);padding:14px 0;margin:0}
+.note{color:var(--mute);font-size:13px;margin:16px 0 0}
+#busy{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;max-width:calc(100% - 32px)}
+#busy[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="top"><h1>Reproductor BPM</h1><small id="rateTop">Velocidad 100 %</small></div>
+    <div class="dial">
+      <button class="step" id="minus" aria-label="Bajar 1 BPM">−</button>
+      <div class="num"><input id="target" type="number" inputmode="numeric" min="60" max="200" value="140" aria-label="BPM objetivo"><span>BPM objetivo</span></div>
+      <button class="step" id="plus" aria-label="Subir 1 BPM">+</button>
+    </div>
+    <input id="slider" type="range" min="60" max="200" step="1" value="140" aria-label="BPM objetivo">
+    <div class="pre" id="pre"></div>
+  </section>
+
+  <section class="now">
+    <p class="title" id="title">Sin canción</p>
+    <p class="meta" id="meta">Añade canciones o prueba la pista de prueba.</p>
+    <div class="bar"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Posición"></div>
+    <div class="times"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <div class="ctrl">
+      <button id="prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button id="play" class="play" aria-label="Reproducir"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4v16l13-8z"/></svg></button>
+      <button id="next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
+
+    <div class="orig">
+      <h2>BPM original de esta canción</h2>
+      <div class="orow">
+        <input id="orig" type="number" inputmode="decimal" min="40" max="250" step="0.1" aria-label="BPM original">
+        <button class="btn" id="half">÷2</button>
+        <button class="btn" id="dbl">×2</button>
+        <button class="btn tap" id="tap">Marcar</button>
+        <button class="btn" id="redetect">Detectar</button>
+      </div>
+      <p id="tapInfo">Si la detección falla, escríbelo o pulsa “Marcar” al ritmo del bombo 6–8 veces.</p>
+    </div>
+
+    <label class="opt"><input type="checkbox" id="auto" checked> Usar medio o doble tiempo si queda más natural</label>
+  </section>
+
+  <section class="lib">
+    <div class="lh">
+      <h2>Mis canciones</h2>
+      <label class="add" for="files">+ Añadir</label>
+      <input id="files" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" multiple hidden>
+    </div>
+    <ul id="list"></ul>
+    <p class="note">Las canciones se guardan solo en este navegador y en este dispositivo. El tono no cambia: solo la velocidad.</p>
+  </section>
+</main>
+<div id="busy" hidden></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const PRE = [130,135,140,145,150,155,160,170,180];
+const S = { target:140, auto:true, songs:[], idx:-1, taps:[] };
+try { const s = JSON.parse(localStorage.getItem('bpmp') || '{}'); if (s.target) S.target = s.target; if (s.auto === false) S.auto = false; } catch(e) {}
+const save = () => { try { localStorage.setItem('bpmp', JSON.stringify({target:S.target, auto:S.auto})); } catch(e) {} };
+
+const audio = new Audio();
+audio.preload = 'auto';
+const keepPitch = () => { audio.preservesPitch = true; audio.mozPreservesPitch = true; audio.webkitPreservesPitch = true; };
+keepPitch();
+
+/* ---------- IndexedDB ---------- */
+let dbp = null;
+function db(){
+  if (!dbp) dbp = new Promise((res, rej) => {
+    try {
+      const r = indexedDB.open('reproductor-bpm', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('songs', {keyPath:'id'});
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    } catch(e) { rej(e); }
+  });
+  return dbp;
+}
+async function dbDo(mode, fn){
+  try { const d = await db(); return await new Promise((res, rej) => { const t = d.transaction('songs', mode); const r = fn(t.objectStore('songs')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); }
+  catch(e) { return null; }
+}
+const dbAll = () => dbDo('readonly', s => s.getAll());
+const dbPut = song => song.demo ? null : dbDo('readwrite', s => s.put({id:song.id, name:song.name, blob:song.blob, bpm:song.bpm, added:song.added}));
+const dbDel = id => dbDo('readwrite', s => s.delete(id));
+
+/* ---------- Tempo maths ---------- */
+function effective(song){
+  if (!song || !song.bpm) return null;
+  let m = 1;
+  const plain = S.target / song.bpm;
+  if (S.auto && (plain > 1.5 || plain < 0.67)) { let best = Infinity; for (const k of [0.5,1,2]) { const d = Math.abs(Math.log(S.target / (song.bpm * k))); if (d < best - 1e-9) { best = d; m = k; } } }
+  const base = song.bpm * m;
+  return { base, m, rate: Math.min(4, Math.max(0.25, S.target / base)) };
+}
+const pct = r => Math.round(r * 100) + ' %';
+const fmt = t => { if (!isFinite(t)) return '0:00'; t = Math.max(0, t); return Math.floor(t/60) + ':' + String(Math.floor(t%60)).padStart(2,'0'); };
+
+/* ---------- BPM detection ---------- */
+let actx = null;
+async function detectBPM(blob){
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  const ab = await blob.arrayBuffer();
+  const buf = await new Promise((res, rej) => { const p = actx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+  const sr = buf.sampleRate, ch = buf.numberOfChannels;
+  const start = Math.floor(Math.min(30, buf.duration * 0.15) * sr);
+  const len = Math.min(buf.length - start, Math.floor(60 * sr));
+  const a = buf.getChannelData(0), b = ch > 1 ? buf.getChannelData(1) : a;
+  const hop = 441 * Math.round(sr / 44100) || 441, fps = sr / hop;
+  const n = Math.floor(len / hop);
+  const lo = new Float32Array(n), hi = new Float32Array(n);
+  let lp = 0; const k = 1 - Math.exp(-2 * Math.PI * 150 / sr);
+  for (let f = 0; f < n; f++) {
+    let el = 0, eh = 0; const o = start + f * hop;
+    for (let i = 0; i < hop; i++) { const x = (a[o+i] + b[o+i]) * 0.5; lp += k * (x - lp); el += lp * lp; eh += (x - lp) * (x - lp); }
+    lo[f] = Math.log1p(el * 1000); hi[f] = Math.log1p(eh * 1000);
+  }
+  const on = new Float32Array(n);
+  const flux = (e, w) => { let mx = 0; const t = new Float32Array(n); for (let f = 1; f < n; f++) { t[f] = Math.max(0, e[f] - e[f-1]); mx = Math.max(mx, t[f]); } if (mx) for (let f = 0; f < n; f++) on[f] += w * t[f] / mx; };
+  flux(lo, 1); flux(hi, 0.6);
+  let mean = 0; for (const v of on) mean += v; mean /= n;
+  for (let f = 0; f < n; f++) on[f] = Math.max(0, on[f] - mean);
+  const ac = lag => { const L = Math.floor(lag), fr = lag - L; let s = 0; for (let f = 0; f + L + 1 < n; f++) s += on[f] * (on[f+L] * (1 - fr) + on[f+L+1] * fr); return s / (n - L); };
+  let best = 0, bpm = 120;
+  for (let t = 60; t <= 200; t += 0.25) {
+    const lag = 60 * fps / t;
+    const score = (ac(lag) + 0.5 * ac(lag * 2) + 0.25 * ac(lag * 4)) * Math.exp(-0.5 * (Math.log2(t / 125) / 0.9) ** 2);
+    if (score > best) { best = score; bpm = t; }
+  }
+  return Math.round(bpm * 10) / 10;
+}
+
+/* ---------- Demo track (120 BPM, synthesized) ---------- */
+async function demoTrack(){
+  const sr = 22050, bpm = 120, beats = 64, dur = beats * 60 / bpm;
+  const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.ceil(sr * dur), sr);
+  const notes = [220, 261.63, 196, 174.61];
+  for (let i = 0; i < beats; i++) {
+    const t = i * 0.5;
+    const o = oc.createOscillator(), g = oc.createGain();
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
+    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+    o.connect(g).connect(oc.destination); o.start(t); o.stop(t + 0.32);
+    const nb = oc.createBuffer(1, sr * 0.05, sr), d = nb.getChannelData(0); for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / d.length);
+    const hs = oc.createBufferSource(), hg = oc.createGain(), hf = oc.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 7000;
+    hs.buffer = nb; hg.gain.value = 0.25; hs.connect(hf).connect(hg).connect(oc.destination); hs.start(t + 0.25);
+    const m = oc.createOscillator(), mg = oc.createGain(); m.type = 'triangle'; m.frequency.value = notes[Math.floor(i / 8) % 4] * (i % 2 ? 1.5 : 1);
+    mg.gain.setValueAtTime(0.18, t); mg.gain.exponentialRampToValueAtTime(0.001, t + 0.45); m.connect(mg).connect(oc.destination); m.start(t); m.stop(t + 0.46);
+  }
+  const out = (await oc.startRendering()).getChannelData(0);
+  const ab = new ArrayBuffer(44 + out.length * 2), v = new DataView(ab);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4, 36 + out.length * 2, true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,out.length*2,true);
+  for (let i = 0; i < out.length; i++) v.setInt16(44 + i*2, Math.max(-1, Math.min(1, out[i] * 0.8)) * 32767, true);
+  return new Blob([ab], {type:'audio/wav'});
+}
+
+/* ---------- Rendering ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderTarget(){
+  $('target').value = S.target; $('slider').value = S.target;
+  $('pre').innerHTML = PRE.map(p => `<button data-p="${p}" class="${p === S.target ? 'on' : ''}">${p}</button>`).join('');
+}
+function renderList(){
+  if (!S.songs.length) { $('list').innerHTML = '<li style="display:block"><p class="empty">Todavía no hay canciones. Pulsa “+ Añadir” y elige archivos de tu móvil u ordenador.</p></li>'; return; }
+  $('list').innerHTML = S.songs.map((s, i) => {
+    const e = effective(s);
+    const right = s.bpm ? `${s.bpm} BPM<small>${e ? pct(e.rate) : ''}</small>` : (s.analyzing ? '<small>Analizando…</small>' : '<small>Sin BPM</small>');
+    return `<li class="${i === S.idx ? 'on' : ''}"><button class="pick" data-i="${i}"><b>${esc(s.name)}</b><span>${s.demo ? 'Pista de prueba generada' : 'Tu archivo'}</span></button><div class="bpm">${right}</div><button class="del" data-d="${i}" aria-label="Quitar ${esc(s.name)}">×</button></li>`;
+  }).join('');
+}
+function renderNow(){
+  const s = S.songs[S.idx], e = effective(s);
+  $('title').textContent = s ? s.name : 'Sin canción';
+  const meta = $('meta');
+  if (!s) { meta.textContent = 'Añade canciones o prueba la pista de prueba.'; $('orig').value = ''; }
+  else if (!s.bpm) { meta.textContent = s.analyzing ? 'Detectando el BPM original…' : 'Indica el BPM original para ajustar la velocidad.'; $('orig').value = ''; }
+  else {
+    const mult = e.m === 2 ? ' (doble tiempo: ' + Math.round(e.base) + ')' : e.m === 0.5 ? ' (medio tiempo: ' + Math.round(e.base) + ')' : '';
+    meta.innerHTML = `Original <b>${s.bpm}</b>${mult} → suena a <b>${S.target} BPM</b> · velocidad <b>${pct(e.rate)}</b>` + (e.rate > 1.5 || e.rate < 0.67 ? ' <span class="warn">· cambio muy grande, puede sonar raro</span>' : '');
+    if (document.activeElement !== $('orig')) $('orig').value = s.bpm;
+  }
+  $('rateTop').textContent = 'Velocidad ' + (e ? pct(e.rate) : '100 %');
+}
+function applyRate(){
+  const e = effective(S.songs[S.idx]);
+  keepPitch();
+  const r = e ? e.rate : 1;
+  audio.defaultPlaybackRate = r; audio.playbackRate = r;
+  renderNow(); renderList();
+}
+function setTarget(v){
+  v = Math.round(Number(v)); if (!isFinite(v)) return;
+  S.target = Math.max(60, Math.min(200, v)); save(); renderTarget(); applyRate();
+}
+function playIcon(){
+  $('playIcon').innerHTML = audio.paused ? '<path d="M7 4v16l13-8z"/>' : '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+  $('play').setAttribute('aria-label', audio.paused ? 'Reproducir' : 'Pausa');
+}
+
+/* ---------- Playback ---------- */
+let url = null;
+function load(i, autoplay){
+  if (!S.songs.length) return;
+  S.idx = (i + S.songs.length) % S.songs.length;
+  const s = S.songs[S.idx];
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(s.blob); audio.src = url; keepPitch(); applyRate();
+  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({title:s.name, artist:'Reproductor BPM · ' + S.target + ' BPM'}); } catch(e) {} }
+  if (autoplay) audio.play().catch(() => {});
+}
+audio.addEventListener('loadedmetadata', () => { applyRate(); $('dur').textContent = fmt(audio.duration); });
+audio.addEventListener('play', () => { keepPitch(); const e = effective(S.songs[S.idx]); if (e) audio.playbackRate = e.rate; playIcon(); });
+audio.addEventListener('pause', playIcon);
+audio.addEventListener('ended', () => load(S.idx + 1, true));
+let seeking = false;
+audio.addEventListener('timeupdate', () => { if (seeking || !audio.duration) return; $('seek').value = Math.round(1000 * audio.currentTime / audio.duration); $('cur').textContent = fmt(audio.currentTime); });
+
+/* ---------- Analysis queue ---------- */
+let queue = Promise.resolve();
+function analyze(song){
+  song.analyzing = true; renderList(); if (S.songs[S.idx] === song) renderNow();
+  queue = queue.then(async () => {
+    busy('Detectando BPM de “' + song.name + '”…');
+    try { song.bpm = await detectBPM(song.blob); } catch(e) { song.bpm = null; }
+    song.analyzing = false; dbPut(song); busy();
+    if (S.songs[S.idx] === song) applyRate(); else renderList();
+  });
+  return queue;
+}
+function busy(t){ const b = $('busy'); if (t) { b.textContent = t; b.hidden = false; } else b.hidden = true; }
+
+async function addFiles(list){
+  const first = S.songs.length;
+  for (const f of list) {
+    const song = { id: Date.now() + '-' + Math.random().toString(36).slice(2), name: f.name.replace(/\.[^.]+$/, ''), blob: f, bpm: null, added: Date.now() };
+    S.songs.push(song); dbPut(song); analyze(song);
+  }
+  renderList();
+  if (S.idx < 0 || (S.songs[S.idx] && S.songs[S.idx].demo && audio.paused)) load(first, false);
+}
+
+/* ---------- Events ---------- */
+$('minus').onclick = () => setTarget(S.target - 1);
+$('plus').onclick = () => setTarget(S.target + 1);
+$('slider').oninput = e => setTarget(e.target.value);
+$('target').onchange = e => setTarget(e.target.value);
+$('target').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('pre').onclick = e => { const p = e.target.closest('[data-p]'); if (p) setTarget(p.dataset.p); };
+$('auto').checked = S.auto;
+$('auto').onchange = e => { S.auto = e.target.checked; save(); applyRate(); };
+$('play').onclick = () => { if (S.idx < 0) { if (S.songs.length) load(0, true); return; } audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
+$('next').onclick = () => load(S.idx + 1, !audio.paused);
+$('prev').onclick = () => { if (audio.currentTime > 3) audio.currentTime = 0; else load(S.idx - 1, !audio.paused); };
+$('seek').oninput = e => { seeking = true; if (audio.duration) $('cur').textContent = fmt(audio.duration * e.target.value / 1000); };
+$('seek').onchange = e => { if (audio.duration) audio.currentTime = audio.duration * e.target.value / 1000; seeking = false; };
+$('files').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+$('list').onclick = e => {
+  const p = e.target.closest('[data-i]'), d = e.target.closest('[data-d]');
+  if (p) load(+p.dataset.i, true);
+  if (d) {
+    const i = +d.dataset.d, s = S.songs[i]; S.songs.splice(i, 1); if (!s.demo) dbDel(s.id);
+    if (i === S.idx) { audio.pause(); audio.removeAttribute('src'); S.idx = -1; if (S.songs.length) load(Math.min(i, S.songs.length - 1), false); else { renderNow(); playIcon(); } }
+    else if (i < S.idx) S.idx--;
+    renderList();
+  }
+};
+const setOrig = v => { const s = S.songs[S.idx]; if (!s || !(v >= 30 && v <= 300)) return; s.bpm = Math.round(v * 10) / 10; dbPut(s); applyRate(); };
+$('orig').onchange = e => setOrig(parseFloat(String(e.target.value).replace(',', '.')));
+$('half').onclick = () => { const s = S.songs[S.idx]; if (s && s.bpm) setOrig(s.bpm / 2); };
+$('dbl').onclick = () => { const s = S.songs[S.idx]; if (s && s.bpm) setOrig(s.bpm * 2); };
+$('redetect').onclick = () => { const s = S.songs[S.idx]; if (s) analyze(s); };
+$('tap').onclick = () => {
+  const s = S.songs[S.idx]; if (!s) return;
+  const now = performance.now(); S.taps = S.taps.filter(t => now - t < 3000); S.taps.push(now);
+  if (S.taps.length < 4) { $('tapInfo').textContent = 'Sigue marcando… (' + S.taps.length + ')'; return; }
+  const iv = (S.taps[S.taps.length - 1] - S.taps[0]) / (S.taps.length - 1);
+  const heard = 60000 / iv, rate = audio.paused ? 1 : audio.playbackRate;
+  const orig = heard / rate;
+  $('tapInfo').textContent = 'Marcado: ' + heard.toFixed(1) + ' BPM a la velocidad actual → original ' + orig.toFixed(1) + ' BPM.';
+  setOrig(orig);
+};
+if ('mediaSession' in navigator) {
+  try {
+    navigator.mediaSession.setActionHandler('play', () => audio.play());
+    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+    navigator.mediaSession.setActionHandler('nexttrack', () => load(S.idx + 1, true));
+    navigator.mediaSession.setActionHandler('previoustrack', () => load(S.idx - 1, true));
+  } catch(e) {}
+}
+window.claude?.hot?.snapshot?.(() => ({ target: S.target, auto: S.auto }));
+
+/* ---------- Boot ---------- */
+async function boot(hot){
+  if (hot && hot.target) { S.target = hot.target; S.auto = hot.auto !== false; $('auto').checked = S.auto; }
+  renderTarget(); renderList(); renderNow(); playIcon();
+  const stored = (await dbAll()) || [];
+  stored.sort((a, b) => a.added - b.added);
+  try { S.songs.push({ id:'demo', name:'Pista de prueba (120 BPM)', blob: await demoTrack(), bpm:120, demo:true, added:0 }); } catch(e) {}
+  for (const s of stored) S.songs.push(s);
+  renderList();
+  if (S.songs.length) load(stored.length ? 1 : 0, false);
+  for (const s of S.songs) if (!s.bpm && !s.demo) analyze(s);
+}
+if ('serviceWorker' in navigator && !window.claude) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch(e) {} }
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
